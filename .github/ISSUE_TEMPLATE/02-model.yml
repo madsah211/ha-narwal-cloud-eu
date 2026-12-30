@@ -1,0 +1,52 @@
+name: Share model results
+description: Report what works or fails on a specific Narwal model.
+title: "[Model report] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Search existing issues first. Use one issue per model and symptom.
+        Never include credentials, tokens, serial numbers, account or device IDs, broker details, raw logs, maps, room names or screenshots of your home.
+  - type: input
+    id: model
+    attributes:
+      label: "Robot model"
+      description: "Exact model from the app, including any Pro or Ultra suffix. Do not enter a serial number."
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: "Integration and Home Assistant versions"
+      description: "Include the exact beta number if applicable, e.g. v0.11.0-beta.4 and HA 2026.12.3."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "Firmware and account region"
+      description: "If known, give the firmware and account country only. No account details."
+    validations:
+      required: false
+  - type: textarea
+    id: observations
+    attributes:
+      label: "What did you observe?"
+      description: "List working, failing and untested features: login, sensors, map, rooms, cleaning modes and docking. Only report tests already performed."
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "Cleaning behavior"
+      description: "If applicable, describe selected mode, whether the robot moved, duration and what it physically did. No captures or logs."
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public report
+      options:
+        - label: I checked this report for personal information and removed private data.
+          required: true

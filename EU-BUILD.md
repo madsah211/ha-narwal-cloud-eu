@@ -45,21 +45,17 @@ private map geometry, room names, or robot trajectories.
 
 ## Release verification
 
-From the repository root, build the archive and run every test script:
+Use Python 3.13 in a clean virtual environment at the repository root:
 
-```text
-python build_release.py
-python tests/test_auth.py
-python tests/test_eu_region.py
-python tests/test_eu_runtime.py
-python tests/test_map_response_topics.py
-python tests/test_live_map.py
-python tests/test_coordinator.py
-python tests/test_package.py
-uvx ruff check custom_components tests build_release.py
-uv run --python 3.13 python -m compileall -q custom_components tests
+```sh
+python -m pip install -r .github/requirements-checks.txt
+python .github/check.py
 ```
 
-A release is not considered valid until the built archive contains only the
-integration package, all tests pass, linting passes, and the public tree has
-been checked for generated caches and private data.
+The [Checks workflow](.github/workflows/checks.yml) runs the same command.
+It lints Python, compiles sources, builds the installation ZIP, verifies every
+archive entry against the component and runs each `tests/test_*.py` script in
+its own process. A pushed `v` tag must match the integration manifest.
+
+These checks do not use a Narwal account or exercise hardware. Before publishing,
+follow the [release checklist](docs/releases.md), including privacy and device checks.

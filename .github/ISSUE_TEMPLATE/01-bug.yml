@@ -1,0 +1,59 @@
+name: Report a bug
+description: Something failed or changed unexpectedly.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Search existing issues first. Use one issue per model and symptom.
+        Never include credentials, tokens, serial numbers, account or device IDs, broker details, raw logs, maps, room names or screenshots of your home.
+  - type: input
+    id: model
+    attributes:
+      label: "Robot model"
+      description: "Exact model from the app, including any Pro or Ultra suffix. Do not enter a serial number."
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: "Integration and Home Assistant versions"
+      description: "Include the exact beta number if applicable, e.g. v0.11.0-beta.4 and HA 2026.12.3."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "Firmware and account region"
+      description: "If known, give the firmware and account country only. No account details."
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: "How can I reproduce it?"
+      description: "Include the selected mode, whole home or rooms, and whether the map loaded. No room names."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "Expected and actual result"
+      description: "What did the robot physically do? What did Home Assistant show? Include only a short redacted error message."
+    validations:
+      required: true
+  - type: input
+    id: previous
+    attributes:
+      label: "Last working version"
+      description: "If this used to work, which version was it?"
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public report
+      options:
+        - label: I checked this report for personal information and removed private data.
+          required: true

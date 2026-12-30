@@ -1,59 +1,53 @@
-# Narwal Cloud EU for Home Assistant
+<p align="center">
+  <img src="custom_components/narwal_cloud/brand/icon.png" width="80" alt="">
+</p>
+<h1 align="center">Narwal Cloud EU</h1>
+<p align="center">Control your Narwal robot, follow its route and clean individual rooms from Home Assistant.</p>
+<p align="center">
+  <a href="https://github.com/madsah211/ha-narwal-cloud-eu/releases/latest"><img alt="Stable release" src="https://img.shields.io/github/v/release/madsah211/ha-narwal-cloud-eu?label=stable&amp;color=087F73"></a>
+  <a href="https://github.com/madsah211/ha-narwal-cloud-eu/actions/workflows/checks.yml"><img alt="Checks on main" src="https://github.com/madsah211/ha-narwal-cloud-eu/actions/workflows/checks.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-476582"></a>
+</p>
 
-A community-maintained Home Assistant integration for Narwal robots using the
-European Narwal Cloud.
+**Unofficial community integration** · European Narwal Cloud · Home Assistant 2026.3+ · English & Danish
 
-This repository is the primary home of the EU edition. It began as an MIT-licensed
-fork of [`mk0000001/ha-narwal-cloud`](https://github.com/mk0000001/ha-narwal-cloud),
-but its EU authentication, runtime, saved-map handling, live map, room cleaning,
-cache safety, tests, and release process are maintained here.
+[Install](#installation-with-hacs) · [First map](#first-time-map-setup) · [Known limitations](#important-behavior-and-known-limitations) · [Report an issue](https://github.com/madsah211/ha-narwal-cloud-eu/issues/new/choose)
 
-> [!IMPORTANT]
-> This project is not affiliated with or endorsed by Narwal. Narwal's cloud API
-> is private and can change without notice.
+## Which robots work?
 
-## Verified compatibility
+| Robot | Status | What to expect |
+| :--- | :--- | :--- |
+| Freo family `YJCC012` | **Verified** | Tested on the EU cloud with a Danish account (`DK`). Start with the stable release. |
+| Freo Z10 (plain) | **Experimental** | Some manual modes ran on beta.3, others stopped within seconds. A beta.4 tester could not load the saved map. Freo Mind is not verified. |
+| Freo Z Ultra | **Not verified** | A tester reported no movement on beta.4 in Freo Mind. Manual vacuuming is still unconfirmed. |
+| Other models or regions | **Unknown** | [Share a model report](https://github.com/madsah211/ha-narwal-cloud-eu/issues/new?template=02-model.yml) with the features you tried. |
 
-The current release is live-tested with:
-
-- a Danish Narwal account on the EU cloud;
-- country code and broker discovery set to `DK`;
-- Narwal Freo model family `YJCC012`;
-- Home Assistant 2026.3 or newer.
-
-Other EU countries and robot models may work, but they have not been verified.
-Please do not describe the integration as universally compatible with every EU
-Narwal account yet.
-
-## Features
-
-- Narwal account login with automatic access/refresh-token renewal
-- Manual app-token setup for existing installations
-- Battery, movement, cleaning, fault, and turbo state
-- Start, pause, resume, stop, and return to dock
-- Cleaning modes: Freo Mind, vacuum, mop, vacuum-and-mop, and vacuum-then-mop
-- Settings for suction, mop humidity, and cleaning cycles for the **next task**
-- Saved map, rooms, robot position, live trajectory, and cleaning overlay
-- Room/segment cleaning using Narwal's official per-room templates
-- Persistent map and room-template cache across Home Assistant restarts
-- Fail-closed room cleaning: no command is sent if a safe room template is missing
-- Mop washing/drying controls and consumable remaining-time sensors
-- Configurable state polling from 1 to 300 seconds (default: 1 second)
-- English and Danish Home Assistant translations
+The Z10 and Z Ultra entries reflect [community reports](https://github.com/madsah211/ha-narwal-cloud-eu/issues/1), not a promise of support. A working battery sensor does not mean cleaning commands will work.
 
 ## Installation with HACS
 
-1. Open HACS and choose **Custom repositories**.
-2. Add `https://github.com/madsah211/ha-narwal-cloud-eu` as an
-   **Integration** repository.
-3. Install **Narwal Cloud EU**.
-4. Restart Home Assistant.
-5. Go to **Settings → Devices & services → Add integration**.
-6. Select **Narwal Cloud EU (unofficial)** and sign in with your Narwal account.
+Use the **[latest stable release](https://github.com/madsah211/ha-narwal-cloud-eu/releases/latest)** for everyday cleaning. This is a custom repository, not a default catalog entry.
 
-Existing token-based entries can use **Reconfigure** to switch to automatic
-account login. Manual token setup is documented in
-[`docs/token_setup.md`](docs/token_setup.md).
+[![Open the custom repository in My Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=madsah211&repository=ha-narwal-cloud-eu&category=integration)
+
+1. Open the link above, or go to **HACS → Custom repositories** and add
+   `https://github.com/madsah211/ha-narwal-cloud-eu` as an **Integration**. On newer systems, look for **Marketplace**.
+2. Download **Narwal Cloud EU** and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration**. Select **Narwal Cloud EU (unofficial)** and sign in with your Narwal account.
+4. Open the map in the Narwal app for about **two minutes**. Wait for both the map and rooms to appear in Home Assistant.
+
+Existing token-based entries can use **Reconfigure** to switch to automatic login. [Manual token setup](docs/token_setup.md) is also available.
+
+<details>
+<summary><strong>Testing a beta or returning to stable</strong></summary>
+
+Read the [release notes](https://github.com/madsah211/ha-narwal-cloud-eu/releases) first. Only install a **Pre-release** if its test instructions match your robot. [Z10 beta.4](https://github.com/madsah211/ha-narwal-cloud-eu/releases/tag/v0.11.0-beta.4) is a supervised vacuum-only experiment, not a general upgrade.
+
+In HACS, open **Narwal Cloud EU → Redownload**, show beta versions and select the exact tag. Restart Home Assistant. Stay with the robot during tests and stop it if it behaves unexpectedly.
+
+To roll back, use **Redownload** again, select the [stable version](https://github.com/madsah211/ha-narwal-cloud-eu/releases/latest) and restart Home Assistant. Do not select a development branch.
+
+</details>
 
 ## First-time map setup
 
@@ -75,6 +69,22 @@ Open the app again only if:
 Until a valid room template is available, room cleaning is safely blocked rather
 than risking a whole-home cleaning task.
 
+## Features on the verified model
+
+- Narwal account login with automatic access/refresh-token renewal
+- Manual app-token setup for existing installations
+- Battery, movement, cleaning, fault, and turbo state
+- Start, pause, resume, stop, and return to dock
+- Cleaning modes: Freo Mind, vacuum, mop, vacuum-and-mop, and vacuum-then-mop
+- Settings for suction, mop humidity, and cleaning cycles for the **next task**
+- Saved map, rooms, robot position, live trajectory, and cleaning overlay
+- Room/segment cleaning using Narwal's official per-room templates
+- Persistent map and room-template cache across Home Assistant restarts
+- Fail-closed room cleaning: no command is sent if a safe room template is missing
+- Mop washing/drying controls and consumable remaining-time sensors
+- Configurable state polling from 1 to 300 seconds (default: 1 second)
+- English and Danish Home Assistant translations
+
 ## Important behavior and known limitations
 
 - The vacuum card's fan-speed control selects suction for the **next cleaning
@@ -89,7 +99,15 @@ than risking a whole-home cleaning task.
 - The detailed map-data camera exposes more raw map information than the normal
   rendered map camera. Keep it disabled unless you specifically need it.
 
+## Feedback
+
+[Search existing issues](https://github.com/madsah211/ha-narwal-cloud-eu/issues) first. If your model or symptom differs, open a separate report so results stay easy to compare.
+
+[Report a bug](https://github.com/madsah211/ha-narwal-cloud-eu/issues/new?template=01-bug.yml) · [Share model results](https://github.com/madsah211/ha-narwal-cloud-eu/issues/new?template=02-model.yml) · [Suggest a feature](https://github.com/madsah211/ha-narwal-cloud-eu/issues/new?template=03-feature.yml)
+
 ## Privacy and security
+
+This project is not affiliated with or endorsed by Narwal. Its private cloud API can change without notice.
 
 Credentials are stored in Home Assistant's local config entry. They are not
 written to this repository, diagnostics, or normal integration logs. Protect
@@ -101,7 +119,8 @@ tokens, or unredacted logs in public issues.
 
 ## Documentation
 
-- [`CHANGELOG.md`](CHANGELOG.md) — release history
+- [`CHANGELOG.md`](CHANGELOG.md) — stable change history on `main`
+- [All releases and beta notes](https://github.com/madsah211/ha-narwal-cloud-eu/releases) · [Release checklist](docs/releases.md)
 - [`EU-BUILD.md`](EU-BUILD.md) — provenance, scope, and validation
 - [`docs/discovered_features.md`](docs/discovered_features.md) — implemented and pending capabilities
 - [`docs/protocol_yjcc012.md`](docs/protocol_yjcc012.md) — redacted protocol notes
