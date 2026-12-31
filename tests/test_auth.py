@@ -20,7 +20,7 @@ def _load_modules():
     package = types.ModuleType("narwal_cloud")
     package.__path__ = [str(ROOT)]
     sys.modules["narwal_cloud"] = package
-    for name in ("auth", "mqtt", "protocol", "const", "region", "api"):
+    for name in ("auth", "const", "protocol", "mqtt", "region", "api"):
         spec = importlib.util.spec_from_file_location(
             f"narwal_cloud.{name}", ROOT / f"{name}.py"
         )

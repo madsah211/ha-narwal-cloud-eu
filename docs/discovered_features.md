@@ -21,8 +21,9 @@ using the European cloud and a Danish account.
 
 - Changing fan speed during an active task does not currently change live
   suction; the value is used for the next task.
-- Narwal's `in_station` field is unreliable on the verified firmware, so a robot
-  physically at the dock can appear as `idle` instead of `docked`.
+- When `in_station` is false, a current contact reading can correct the idle
+  display. Without that signal a docked robot may still appear as `idle`.
+  Physical contact was checked on YJCC012 only; it does not prove charging.
 - Fresh app-free saved-map retrieval is not reliable on every YJCC012 session;
   the integration preserves the last valid map and matching room plans locally.
 

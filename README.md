@@ -19,7 +19,7 @@
 | :--- | :--- | :--- |
 | Freo family `YJCC012` | **Verified** | Tested on the EU cloud with a Danish account (`DK`). Start with the stable release. |
 | Freo Z10 (plain) | **Experimental** | Some manual modes ran on beta.3, others stopped within seconds. A beta.4 tester could not load the saved map. Freo Mind is not verified. |
-| Freo Z Ultra | **Not verified** | A tester reported no movement on beta.4 in Freo Mind. Manual vacuuming is still unconfirmed. |
+| Freo Z Ultra | **Experimental in beta.5** | [Manual cleaning](docs/protocol_freo_z_ultra.md) only. No Freo Mind. Tested offline, not on a physical robot. |
 | Other models or regions | **Unknown** | [Share a model report](https://github.com/madsah211/ha-narwal-cloud-eu/issues/new?template=02-model.yml) with the features you tried. |
 
 The Z10 and Z Ultra entries reflect [community reports](https://github.com/madsah211/ha-narwal-cloud-eu/issues/1), not a promise of support. A working battery sensor does not mean cleaning commands will work.
@@ -32,16 +32,16 @@ Use the **[latest stable release](https://github.com/madsah211/ha-narwal-cloud-e
 
 1. Open the link above, or go to **HACS → Custom repositories** and add
    `https://github.com/madsah211/ha-narwal-cloud-eu` as an **Integration**. On newer systems, look for **Marketplace**.
-2. Download **Narwal Cloud EU** and restart Home Assistant.
+2. Close the Narwal app completely. Download **Narwal Cloud EU** and restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration**. Select **Narwal Cloud EU (unofficial)** and sign in with your Narwal account.
-4. Open the map in the Narwal app for about **two minutes**. Wait for both the map and rooms to appear in Home Assistant.
+4. Once the integration has loaded, reopen the Narwal app and leave the map on screen for **at least two minutes**. Wait for both the map and rooms to appear in Home Assistant.
 
 Existing token-based entries can use **Reconfigure** to switch to automatic login. [Manual token setup](docs/token_setup.md) is also available.
 
 <details>
 <summary><strong>Testing a beta or returning to stable</strong></summary>
 
-Read the [release notes](https://github.com/madsah211/ha-narwal-cloud-eu/releases) first. Only install a **Pre-release** if its test instructions match your robot. [Z10 beta.4](https://github.com/madsah211/ha-narwal-cloud-eu/releases/tag/v0.11.0-beta.4) is a supervised vacuum-only experiment, not a general upgrade.
+Read the [release notes](https://github.com/madsah211/ha-narwal-cloud-eu/releases) first. Use a **Pre-release** only if it matches your robot. [Beta.5](docs/protocol_freo_z10.md) targets early stops in manual vacuum or mop mode on one plain Z10 variant. It also adds experimental manual cleaning for Freo Z Ultra. Neither model has been verified on hardware with this beta. Missing maps and Freo Mind are not fixed. If a start cannot be confirmed, check the robot before trying again.
 
 In HACS, open **Narwal Cloud EU → Redownload**, show beta versions and select the exact tag. Restart Home Assistant. Stay with the robot during tests and stop it if it behaves unexpectedly.
 
@@ -49,11 +49,21 @@ To roll back, use **Redownload** again, select the [stable version](https://gith
 
 </details>
 
+## Freo Z Ultra (beta.5 only)
+
+Choose a **manual cleaning mode** and **one or two passes** before starting.
+Use Clean area for selected rooms, or Start for all rooms on the saved map.
+Reassign Z Ultra rooms to Home Assistant areas after upgrading or changing
+floors or rooms. Old room selections are rejected to avoid cleaning the wrong room.
+The default Freo Mind option cannot start a new Z Ultra task. It is never
+silently converted into a different mode. Check [limits](docs/protocol_freo_z_ultra.md).
+
 ## First-time map setup
 
-Normally, you only need to open the official Narwal app **once after installing
-the integration**. Open the map in the app and leave it open for approximately
-**2 minutes**, even if the map appears sooner. This gives Home Assistant time to
+If the map is missing, **fully close** the official Narwal app first. Load or reload
+the integration in Home Assistant and wait until it has loaded. Only then **reopen**
+the app. Leaving it open throughout may not work. Keep the map on screen for
+**at least 2 minutes**, even if the map appears sooner. This gives Home Assistant time to
 receive both the map and the room-cleaning templates. Then close the app again.
 
 Home Assistant saves the map and room-cleaning templates locally. They survive
@@ -92,8 +102,9 @@ than risking a whole-home cleaning task.
 - Freo Mind uses Narwal's official automatic room plan; manual suction, humidity,
   and cycle choices are not applied to that mode.
 - On the verified YJCC012 firmware, Narwal can report `in_station: false` while
-  the robot is physically at the dock. Home Assistant may therefore show
-  `idle` instead of `docked`; return-to-dock itself still works.
+  the robot is physically at the dock. Beta.5 also checks station contact
+  while the robot is idle. Missing or stale readings can still give an incorrect
+  display. Contact alone does not mean the battery is charging.
 - A fresh cloud map request can time out while the app is closed. The last valid
   saved map remains available from the local cache.
 - The detailed map-data camera exposes more raw map information than the normal

@@ -185,7 +185,7 @@ def test_base_status_request_also_keeps_latest_display_map() -> None:
         finally:
             API.async_request_base_status = original
 
-        assert status == {"battery_percentage": 80}
+        assert status == {"battery_percentage": 80, "dock_contact_field11": "absent"}
         assert client.last_display_map is not None
         assert client.last_display_map.robot_pose == PROTOCOL.NarwalPose(
             109.0, 211.0, 1.0

@@ -34,8 +34,10 @@ def main():
             if archive.read(name) != path.read_bytes():
                 raise SystemExit(f"Archive differs from source: {name}")
     tests = sorted((ROOT / "tests").glob("test_*.py"))
-    if not tests:
-        raise SystemExit("No standalone tests found")
+    required = {"test_dock_diagnostic.py", "test_z10_transport.py", "test_z_ultra.py"}
+    missing = required - {test.name for test in tests if test.is_file()}
+    if missing:
+        raise SystemExit(f"Missing required standalone tests: {', '.join(sorted(missing))}")
     for test in tests:
         run(test.relative_to(ROOT).as_posix())
     print(f"Verified v{version}: {len(sources)} packaged files, {len(tests)} test modules")

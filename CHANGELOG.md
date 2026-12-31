@@ -1,5 +1,74 @@
 # Changelog
 
+## 0.11.0-beta.5
+
+- Add experimental Freo Z Ultra manual starts for selected rooms or all rooms,
+  one or two passes. Check fresh map, restrictions, active floor, dock, idle
+  status and water tanks for mopping. Require matching MQTT 5 replies.
+  Freo Mind is not supported on Z Ultra. Verified offline only.
+
+- Keep an idle robot docked when contact switches between `2` and `3`.
+  Both codes were observed while docked on Freo YJCC012. Other firmware
+  may differ. Missing or invalid contact falls back to normal work status.
+  Contact alone does not establish charging. No extra reads or changes to
+  cleaning controls or map capture from this display correction. A replayed
+  station reading can still be stale. This was simulated, not seen on hardware.
+- Separate room mode and task type for plain Z10 `tPQJmoIbEC` vacuum and mop.
+- Drop the speculative second pass field for vacuum. No hardware verification.
+- Wait through intervening status messages and validate both Z10 subscriptions.
+- Prevent overlapping Z10 starts across modes, including during room refresh
+  and broker lookup. Preserve the chosen mode. Reject invalid or partial room
+  selections, duplicate IDs and stale selections after a map change. Recheck
+  the map and room details right before sending a Z10 start.
+- Bound MQTT writes and cleanup. Reject malformed Z10 response properties.
+  Close the socket even on cancellation.
+- Skip broken replies within the deadline. Only confirm a matching reply;
+  if the firmware does not echo the ID, the outcome is unknown even if the robot
+  moves. Check its status before trying again. No automatic retries.
+
+## 0.11.0-beta.4
+
+- Experimental option B for product `tPQJmoIbEC`, Vacuum mode (2) only: send
+  both CleanParam pass-count fields 5 and 6 while retaining mode/task type 2.
+- Modes 3–5, other product IDs, Freo Mind and return-to-dock are unchanged.
+- Hardware behavior is not yet verified. Stop the test if the robot mops in
+  Vacuum mode. Stable rollback: v0.10.1; previous experiment: beta.3.
+
+
+## 0.11.0-beta.3
+
+- Recognizes the reported Freo Z10 product ID `tPQJmoIbEC` and routes manual
+  cleaning modes 2–5 through the existing model-isolated `clean/start_clean`
+  command profile.
+- Keeps Freo Mind (mode 1) unchanged and explicitly outside this beta test. Its
+  exact Z10 payload is not yet verified and is not guessed.
+- Preserves the live-tested YJCC012 command path and all recall behavior.
+
+## 0.11.0-beta.2
+
+- Adds privacy-safe debug logging for task routing: product/model ID, action,
+  cleaning mode, cached map revision, selected MQTT topic, response behavior,
+  and command completion.
+- Never logs the device ID, broker address, access token, client UUID, map
+  payload, or room-template payload.
+- Keeps the beta.1 command behavior unchanged while diagnosing the reported
+  Z10 model-ID mismatch and return-to-dock regression.
+
+## 0.11.0-beta.1
+
+- Adds a model-specific `clean/start_clean` command for Freo Z10 product ID
+  `OlkUn3oUCu`, using the current map ID, room IDs, and explicit cleaning
+  parameters for manual modes 2–5.
+- Leaves the live-tested YJCC012 `clean/easy_clean/start` topic and payload
+  unchanged.
+- Waits for and validates the Z10 start result code instead of reporting success
+  immediately after publishing the command.
+- For the Z10 profile only, treats a map or room-layout change as a new
+  cleaning-plan generation, retries an incomplete Freo Mind plan once, and
+  never saves partial templates as valid.
+- This beta still needs runtime verification on a physical Freo Z10. Freo Mind
+  remains blocked safely if Narwal does not return templates for every new room.
+
 ## 0.10.1
 
 - Completes Danish translations for dock buttons, cleaning selectors, selector

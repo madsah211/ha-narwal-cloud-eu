@@ -13,7 +13,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import NarwalCloudAuthError, NarwalCloudClient, NarwalCloudError
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, Z10_PRODUCT_IDS
 from .protocol import (
     NarwalCleanPlan,
     NarwalMap,
@@ -45,6 +45,17 @@ def _plan_map_signature(map_data: NarwalMap) -> tuple:
             )
         ),
     )
+
+
+def _freo_plan_covers_map(
+    plans: tuple[NarwalCleanPlan, ...], map_data: NarwalMap
+) -> bool:
+    """Return whether Freo Mind has a template for every current room."""
+    room_ids = {room.room_id for room in map_data.rooms}
+    if not room_ids:
+        return True
+    freo_plan = next((plan for plan in plans if plan.mode == 1), None)
+    return freo_plan is not None and room_ids <= set(freo_plan.room_templates)
 
 
 class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -82,6 +93,24 @@ class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.mop_humidity = 2
         self.cleaning_cycles = 1
 
+    @property
+    def display_in_station(self) -> bool | None:
+        """Use confirmed idle contact for display only, never for command routing."""
+        status = self.data["status"]
+        reported = status.get("in_station")
+        contact = self.data.get("dock_contact_field11")
+        if (
+            reported is False
+            and status.get("online") is True
+            and status.get("free") is True
+            and type(contact) is int
+            and contact in (2, 3)
+            and not status.get("fault_code")
+            and not any(status.get(k) for k in ("fault", "recall", "pause", "station_work"))
+        ):
+            return True
+        return reported
+
     async def async_restore_cached_map(self) -> None:
         """Restore the last valid map and plans before contacting the robot."""
         cached = await self._map_store.async_load()
@@ -103,7 +132,12 @@ class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not map_data.compressed_grid or map_data.width <= 0 or map_data.height <= 0:
             return
         self.map_data = map_data
-        self.clean_plans = clean_plans
+        self.clean_plans = (
+            clean_plans
+            if self.product_id not in Z10_PRODUCT_IDS
+            or _freo_plan_covers_map(clean_plans, map_data)
+            else ()
+        )
         self._map_updated_at = datetime.now().astimezone()
 
     async def _async_save_map_cache(self) -> None:
@@ -131,6 +165,8 @@ class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 capture_display=capture_display
             )
             consumables = await self._async_get_consumables()
+            # Only the current poll may supply contact. Leave work flags alone.
+            contact = base_status.pop("dock_contact_field11", "no_sample")
             status = {**status, **base_status}
             now = datetime.now().astimezone()
             last_map_activity = self._map_updated_at or self._map_attempted_at
@@ -155,6 +191,7 @@ class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {
             "device": device,
             "status": status,
+            "dock_contact_field11": contact,
             "map": self.map_data,
             "clean_plans": self.clean_plans,
             "consumables": consumables,
@@ -162,8 +199,8 @@ class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_get_base_status(
         self, *, capture_display: bool = False
-    ) -> dict[str, int]:
-        """Read optional live battery data without failing core polling."""
+    ) -> dict[str, int | str]:
+        """Read optional base data without failing core polling."""
         try:
             status = await self.client.async_get_base_status(
                 self.device_id,
@@ -221,11 +258,21 @@ class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Publish a valid saved map immediately. Cleaning-plan metadata is a
         # separate optional request and must never discard a map already read.
         previous_map = self.map_data
-        self.map_data = map_data
-        if (
+        previous_plans = self.clean_plans
+        map_changed = bool(
             previous_map.compressed_grid
             and _plan_map_signature(previous_map) != _plan_map_signature(map_data)
-        ):
+        )
+        is_z10 = self.product_id in Z10_PRODUCT_IDS
+        reusable_plans = (
+            previous_plans
+            if is_z10
+            and not map_changed
+            and _freo_plan_covers_map(previous_plans, map_data)
+            else ()
+        )
+        self.map_data = map_data
+        if map_changed:
             self.clean_plans = ()
         self._map_updated_at = datetime.now().astimezone()
         if self.data is not None:
@@ -244,7 +291,17 @@ class NarwalCloudCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 clean_plans = await self.client.async_get_clean_plans(
                     self.device_id, self.product_id
                 )
-            self.clean_plans = clean_plans
+                if is_z10 and not _freo_plan_covers_map(clean_plans, map_data):
+                    # A map split can race Narwal's plan regeneration. Repeat the
+                    # full activated plan read once and never cache a partial set.
+                    clean_plans = await self.client.async_get_clean_plans(
+                        self.device_id, self.product_id
+                    )
+            self.clean_plans = (
+                clean_plans
+                if not is_z10 or _freo_plan_covers_map(clean_plans, map_data)
+                else reusable_plans
+            )
             if self.data is not None:
                 self.async_set_updated_data(
                     {

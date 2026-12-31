@@ -1,8 +1,7 @@
 """Small protobuf helpers for the Narwal cloud MQTT protocol.
 
 Narwal does not publish protobuf schemas for these messages.  This module
-therefore decodes only the fields that have been verified against YJCC012
-traffic captured from the official app.
+keeps YJCC012 decoding separate from the experimental Z Ultra checks.
 """
 
 from __future__ import annotations
@@ -489,8 +488,8 @@ def _parse_map_fields(map_fields: list[ProtoField]) -> NarwalMap:
     )
 
 
-def parse_base_status_response(payload: bytes) -> dict[str, int]:
-    """Parse the verified battery field from robot_base_status.
+def parse_base_status_response(payload: bytes) -> dict[str, int | str]:
+    """Read battery and optional station contact from one base broadcast.
 
     YJCC012 publishes the battery percentage as protobuf fixed32 float field
     2 on the asynchronous ``status/robot_base_status`` broadcast.
@@ -498,10 +497,25 @@ def parse_base_status_response(payload: bytes) -> dict[str, int]:
     fields = decode_fields(payload)
     if not _values(fields, 2, 5):
         raise ValueError("Narwal battery field is missing")
-    battery = round(_fixed32_float(fields, 2))
+    raw_battery = _fixed32_float(fields, 2)
+    if not math.isfinite(raw_battery):
+        raise ValueError("Invalid Narwal battery reading")
+    battery = round(raw_battery)
     if not 0 <= battery <= 100:
         raise ValueError("Narwal returned an invalid battery percentage")
-    return {"battery_percentage": battery}
+    # Keep decoding model-neutral; the coordinator applies the display rule.
+    # Top-level field 11 only; never export bytes, IDs or arbitrary large values.
+    values = _values(fields, 11)
+    contact: int | str
+    if not values:
+        contact = "absent"
+    elif len(values) != 1 or not isinstance(values[0], int):
+        contact = "invalid"
+    elif values[0] > 255:
+        contact = "out_of_range"
+    else:
+        contact = values[0]
+    return {"battery_percentage": battery, "dock_contact_field11": contact}
 
 
 def parse_clean_plans_response(payload: bytes) -> tuple[NarwalCleanPlan, ...]:
@@ -532,3 +546,76 @@ def parse_clean_plans_response(payload: bytes) -> tuple[NarwalCleanPlan, ...]:
             )
         )
     return tuple(plans)
+
+
+def _ultra_int(fields: list[ProtoField], number: int, default: int = 0) -> int:
+    values = [f for f in fields if f.number == number]
+    if not values:
+        return default
+    if len(values) != 1 or values[0].wire_type != 0:
+        raise ValueError("Ambiguous Z Ultra field; start not sent")
+    return int(values[0].value)
+
+
+def _ultra_messages(fields: list[ProtoField], number: int) -> list[list[ProtoField]]:
+    values = [f for f in fields if f.number == number]
+    if any(f.wire_type != 2 for f in values):
+        raise ValueError("Malformed Z Ultra message; start not sent")
+    return [decode_fields(bytes(f.value)) for f in values]
+
+
+def _ultra_reply(payload: bytes) -> list[ProtoField]:
+    header, body = unwrap_transport(payload)
+    decode_fields(header)
+    response = decode_fields(body)
+    data = _ultra_messages(response, 2)
+    if _ultra_int(response, 1) != 1 or len(data) != 1:
+        raise ValueError("Z Ultra data unavailable; start not sent")
+    return data[0]
+
+
+def verify_ultra_map(payload: bytes, expected: NarwalMap, selected: tuple[int, ...]) -> None:
+    """Use direct saved-map fields, not display overlays or cached restrictions."""
+    fields = _ultra_reply(payload)
+    response = decode_fields(unwrap_transport(payload)[1])
+    if (_ultra_int(response, 3, 1) != 1 or _ultra_int(fields, 19) or _ultra_int(fields, 37)
+            or _ultra_int(fields, 4) <= 0 or _ultra_int(fields, 5) <= 0
+            or not _message(fields, 17)
+            or not 0 < _ultra_int(fields, 1) < 2**31
+            or _ultra_int(fields, 1) != expected.revision):
+        raise ValueError("Z Ultra map unavailable, unfinished or changed; start not sent")
+    ids = set()
+    for room in _ultra_messages(fields, 12):
+        rid = _ultra_int(room, 1)
+        if not 0 < rid < 2**31 or rid in ids or len(ids) >= 250:
+            raise ValueError("Invalid Z Ultra room list; start not sent")
+        _ultra_int(room, 2)
+        _ultra_int(room, 8)
+        if len(_values(room, 3)) > 1 or len(_values(room, 3)) != len(_messages(room, 3)):
+            raise ValueError("Invalid Z Ultra room name; start not sent")
+        ids.add(rid)
+    current = _parse_map_fields(fields)
+    if (not selected or not set(selected) <= ids or len(expected.rooms) != len(ids)
+            or {r.room_id: r for r in current.rooms} != {r.room_id: r for r in expected.rooms}):
+        raise ValueError("Z Ultra rooms changed; start not sent")
+    for restriction in _ultra_messages(fields, 9):
+        kind = _ultra_int(restriction, 5)
+        rid = _ultra_int(restriction, 4)
+        if kind not in (0, 1):
+            raise ValueError("Unknown Z Ultra restriction; start not sent")
+        if (kind == 1 or rid) and (rid not in ids or rid in selected):
+            raise ValueError("Restricted or unknown Z Ultra room; start not sent")
+
+
+def verify_ultra_status(payload: bytes, map_id: int, mode: int) -> None:
+    """Only start a fresh task on the active floor, idle and docked."""
+    base = _ultra_reply(payload)
+    primary = _ultra_messages(base, 3)
+    if (_values(base, 1) or len(primary) != 1 or _ultra_int(base, 11) not in (2, 3)
+            or _ultra_int(base, 30) != map_id):
+        raise ValueError("Cannot confirm Z Ultra dock, map or status; start not sent")
+    for task in primary + _ultra_messages(base, 32):
+        if _ultra_int(task, 1) != 1 or _ultra_int(task, 2) != 0:
+            raise ValueError("Z Ultra busy, paused or unknown; start not sent")
+    if mode != 2 and any(_ultra_int(base, n) != 1 for n in (23, 24)):
+        raise ValueError("Check both Z Ultra water tanks; start not sent")

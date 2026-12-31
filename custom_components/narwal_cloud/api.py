@@ -16,12 +16,21 @@ from .auth import (
     NarwalCredentials,
     token_pair_from_payload,
 )
-from .const import CLIENT_APP_VERSION, CLIENT_APPLICATION_ID, CLIENT_VERSION_CODE
+from .const import (
+    CLIENT_APP_VERSION,
+    CLIENT_APPLICATION_ID,
+    CLIENT_VERSION_CODE,
+    MANUAL_PRODUCT_IDS,
+    Z_ULTRA_PRODUCT_ID,
+)
 from .mqtt import (
     NarwalMqttError,
     async_publish_task_command,
     async_request,
     async_request_base_status,
+    start_guard,
+    uses_start_clean,
+    validate_start_rooms,
 )
 from .protocol import (
     NarwalCleanPlan,
@@ -269,8 +278,8 @@ class NarwalCloudClient:
         product_id: str,
         *,
         capture_display: bool = False,
-    ) -> dict[str, int]:
-        """Return live battery data from the robot MQTT broadcast."""
+    ) -> dict[str, int | str]:
+        """Read battery and diagnostic contact data from the same broadcast."""
         broker_url = await self.async_get_broker_url()
         if capture_display:
             self.last_display_map = None
@@ -337,31 +346,48 @@ class NarwalCloudClient:
         action: str,
         room_ids: list[int] | None = None,
         *,
+        map_id: int = 0,
         mode: int = 1,
         suction: int = 2,
         humidity: int = 2,
         cycles: int = 1,
         room_templates: dict[int, bytes] | None = None,
+        pre_publish_guard: Callable[[], None] | None = None,
+        expected_map: NarwalMap | None = None,
     ) -> None:
         """Send a captured task command through Narwal MQTT."""
-        broker_url = await self.async_get_broker_url()
         try:
-            await async_publish_task_command(
-                broker_url,
-                self.access_token,
-                self.client_uuid,
-                product_id,
-                device_id,
-                action,
-                room_ids,
-                mode=mode,
-                suction=suction,
-                humidity=humidity,
-                cycles=cycles,
-                room_templates=room_templates,
-                response_required=action not in {"easy_clean_start", "recall"},
-            )
-        except NarwalMqttError as err:
+            start_mode = mode if action == "easy_clean_start" else 0
+            with start_guard(product_id, device_id, start_mode):
+                if action == "easy_clean_start" and product_id in MANUAL_PRODUCT_IDS:
+                    room_ids = list(room_ids or [])
+                    validate_start_rooms(room_ids)
+                broker_url = await self.async_get_broker_url()
+                await async_publish_task_command(
+                    broker_url,
+                    self.access_token,
+                    self.client_uuid,
+                    product_id,
+                    device_id,
+                    action,
+                    room_ids,
+                    map_id=map_id,
+                    mode=mode,
+                    suction=suction,
+                    humidity=humidity,
+                    cycles=cycles,
+                    room_templates=room_templates,
+                    response_required=(
+                        action != "recall"
+                        and not (
+                            action == "easy_clean_start"
+                            and not uses_start_clean(product_id, mode)
+                        )
+                    ),
+                    **({"expected_map": expected_map} if expected_map is not None else {}),
+                    **({"pre_publish_guard": pre_publish_guard} if pre_publish_guard is not None else {}),
+                )
+        except (NarwalMqttError, ValueError) as err:
             raise NarwalCloudError(str(err)) from err
 
     async def async_get_map(
@@ -382,7 +408,7 @@ class NarwalCloudClient:
                     product_id,
                     device_id,
                     "map/get_map",
-                    b"\x08\x00\x10\x00",
+                    b"" if product_id == Z_ULTRA_PRODUCT_ID else b"\x08\x00\x10\x00",
                     response_metadata=diagnostic,
                 )
         except (NarwalMqttError, TimeoutError, ValueError):
@@ -397,7 +423,7 @@ class NarwalCloudClient:
                         product_id,
                         device_id,
                         "map/get_map",
-                        b"\x08\x00\x10\x00",
+                        b"" if product_id == Z_ULTRA_PRODUCT_ID else b"\x08\x00\x10\x00",
                         activate_robot=True,
                         response_metadata=diagnostic,
                     )

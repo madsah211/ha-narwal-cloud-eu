@@ -94,6 +94,10 @@ def battery_percentage(status: dict[str, Any]) -> int | None:
     return None
 
 
+def _explicit_charging(status: dict[str, Any]) -> bool:
+    return any(status.get(key) for key in ("charging", "charge", "is_charging"))
+
+
 def movement_status(status: dict[str, Any]) -> str:
     """Return a stable HA enum for the robot's current movement state."""
     if status.get("fault"):
@@ -105,10 +109,7 @@ def movement_status(status: dict[str, Any]) -> str:
     if status.get("station_work"):
         return "station_work"
     if status.get("in_station"):
-        charging = any(
-            bool(status.get(key))
-            for key in ("charging", "charge", "is_charging")
-        )
+        charging = _explicit_charging(status)
         battery = battery_percentage(status)
         return "charging" if charging or battery is not None and battery < 100 else "docked"
     if status.get("free"):
@@ -192,6 +193,9 @@ class NarwalStatusSensor(
         status = self.coordinator.data["status"]
         current = movement_status(status)
         if self._key == "movement_status":
+            # Contact alone does not establish that the battery is charging.
+            if current == "idle" and self.coordinator.display_in_station:
+                return "charging" if _explicit_charging(status) else "docked"
             return current
         if current in ("charging", "docked", "idle"):
             return "stopped"

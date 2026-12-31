@@ -69,10 +69,24 @@ are cached together and validated before room cleaning.
 Still unresolved:
 
 - live suction changes during an active task;
-- reliable physical dock detection when Narwal reports `in_station: false`;
+- dock detection without a valid contact sample when `in_station` is false;
 - reliable fresh saved-map retrieval from every idle, app-free session;
 - validation across EU countries and Narwal product families beyond the tested
   Danish YJCC012 setup.
+
+## Idle dock display
+
+On Freo YJCC012, top-level varint 11 of `status/robot_base_status` gave
+`2 → 1 → 2` and `3 → 1 → 2` on manual removal and replacement at rest.
+The value can also switch between `2` and `3` while the robot stays docked.
+Neither code by itself proves active charging.
+
+A single current value of `2` or `3` supplements an explicit `in_station=false`
+only when online and free, without a fault, active fault code, recall, pause
+or station work. Missing, invalid or other values and failed base reads fall
+back to work status. A positive flag is preserved. The underlying work flag
+still drives start/resume decisions and live map capture. The rule is based
+on the signal, not a model list; other models have only been tested offline.
 
 ## Deployment policy
 
