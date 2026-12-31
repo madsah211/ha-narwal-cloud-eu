@@ -18,11 +18,11 @@
 | Robot | Status | What to expect |
 | :--- | :--- | :--- |
 | Freo family `YJCC012` | **Verified** | Tested on the EU cloud with a Danish account (`DK`). Start with the stable release. |
-| Freo Z10 (plain) | **Experimental** | Some manual modes ran on beta.3, others stopped within seconds. A beta.4 tester could not load the saved map. Freo Mind is not verified. |
-| Freo Z Ultra | **Not verified** | A tester reported no movement on beta.4 in Freo Mind. Manual vacuuming is still unconfirmed. |
+| Freo Z10 (plain) | **Experimental in beta.5** | Targets early stops in Vacuum or Mop on one variant. It does not fix missing maps, Vacuum then mop or Freo Mind. |
+| Freo Z Ultra | **Experimental in beta.5** | [Manual cleaning only](#freo-z-ultra-in-beta5). Freo Mind cannot start a task. |
 | Other models or regions | **Unknown** | [Share a model report](https://github.com/madsah211/ha-narwal-cloud-eu/issues/new?template=02-model.yml) with the features you tried. |
 
-The Z10 and Z Ultra entries reflect [community reports](https://github.com/madsah211/ha-narwal-cloud-eu/issues/1), not a promise of support. A working battery sensor does not mean cleaning commands will work.
+The [beta.5 changes](https://github.com/madsah211/ha-narwal-cloud-eu/releases/tag/v0.11.0-beta.5) address [community reports](https://github.com/madsah211/ha-narwal-cloud-eu/issues/1). We checked the new Z10 and Z Ultra commands offline, not on physical robots. Battery status alone does not confirm that cleaning works.
 
 ## Installation with HACS
 
@@ -32,18 +32,22 @@ Use the **[latest stable release](https://github.com/madsah211/ha-narwal-cloud-e
 
 1. Open the link above, or go to **HACS → Custom repositories** and add
    `https://github.com/madsah211/ha-narwal-cloud-eu` as an **Integration**. On newer systems, look for **Marketplace**.
-2. Download **Narwal Cloud EU** and restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration**. Select **Narwal Cloud EU (unofficial)** and sign in with your Narwal account.
-4. Open the map in the Narwal app for about **two minutes**. Wait for both the map and rooms to appear in Home Assistant.
+2. **Close the Narwal app completely** on your phone. Download **Narwal Cloud EU** in HACS and restart Home Assistant. Keep the app closed.
+3. Go to **Settings → Devices & services → Add integration**. Select **Narwal Cloud EU (unofficial)** and sign in with your Narwal account. Wait for the integration to finish loading.
+4. **Reopen the Narwal app** and keep the robot's map on screen for **at least two minutes**, even if it appears sooner. Check that Home Assistant shows both the map and the rooms.
+
+Already installed but missing the map or rooms? [Reload the integration in this order](#first-time-map-setup). You do not need to reinstall it or start cleaning.
 
 Existing token-based entries can use **Reconfigure** to switch to automatic login. [Manual token setup](docs/token_setup.md) is also available.
 
 <details>
 <summary><strong>Testing a beta or returning to stable</strong></summary>
 
-Read the [release notes](https://github.com/madsah211/ha-narwal-cloud-eu/releases) first. Only install a **Pre-release** if its test instructions match your robot. [Z10 beta.4](https://github.com/madsah211/ha-narwal-cloud-eu/releases/tag/v0.11.0-beta.4) is a supervised vacuum-only experiment, not a general upgrade.
+Read the [beta.5 release notes](https://github.com/madsah211/ha-narwal-cloud-eu/releases/tag/v0.11.0-beta.5) first. This is a supervised test, not a general upgrade.
 
-In HACS, open **Narwal Cloud EU → Redownload**, show beta versions and select the exact tag. Restart Home Assistant. Stay with the robot during tests and stop it if it behaves unexpectedly.
+Close the Narwal app completely. In HACS, open **Narwal Cloud EU → Redownload**, show beta versions, select **v0.11.0-beta.5** and restart Home Assistant. Once the integration has loaded, check the map and rooms before starting. If either is missing, follow [First-time map setup](#first-time-map-setup).
+
+Stay with the robot and stop it if it behaves unexpectedly. If Home Assistant cannot confirm a start, **check the robot before trying again**.
 
 To roll back, use **Redownload** again, select the [stable version](https://github.com/madsah211/ha-narwal-cloud-eu/releases/latest) and restart Home Assistant. Do not select a development branch.
 
@@ -51,23 +55,22 @@ To roll back, use **Redownload** again, select the [stable version](https://gith
 
 ## First-time map setup
 
-Normally, you only need to open the official Narwal app **once after installing
-the integration**. Open the map in the app and leave it open for approximately
-**2 minutes**, even if the map appears sooner. This gives Home Assistant time to
-receive both the map and the room-cleaning templates. Then close the app again.
+Use these steps if the map or rooms are missing, the layout changed, or Home Assistant reports a missing room template. **Leaving the app open during a reload may not trigger a fresh map.**
 
-Home Assistant saves the map and room-cleaning templates locally. They survive
-normal Home Assistant restarts, integration updates, and Home Assistant Core
-updates, so you do not need to open the Narwal app each time.
+1. **Close the Narwal app completely.** Do not just switch to another app.
+2. In Home Assistant, go to **Settings → Devices & services → Narwal Cloud EU**. Open the integration entry's **⋮** menu and choose **Reload**. Wait for it to finish loading. If you just added the integration with the app closed, skip the reload.
+3. **Only then reopen the Narwal app.** Select your robot and keep its map on screen for **at least two minutes**, even if the map appears sooner.
+4. Check that Home Assistant shows **both the saved map and the expected rooms** before starting a task. You can then close the app.
 
-Open the app again only if:
+This worked on a Freo. It is not a confirmed fix for a missing Z10 map. If the map or rooms are still missing, do not use **Start** to test room cleaning.
 
-- you change the map or room layout in the Narwal app;
-- the integration is removed and installed again;
-- Home Assistant reports that a room template is missing.
+On the verified Freo, Home Assistant saves the map and room templates locally. You normally do not need to repeat these steps after a restart or update. If a required template is missing, the integration blocks room cleaning rather than starting a whole-home task.
 
-Until a valid room template is available, room cleaning is safely blocked rather
-than risking a whole-home cleaning task.
+## Freo Z Ultra in beta.5
+
+Start with the robot idle and docked and a fresh map available. After upgrading, switching floors or changing rooms, reassign the robot's rooms to Home Assistant areas.
+
+Choose **Vacuum**, **Mop**, **Vacuum and mop** or **Vacuum then mop** and **one or two passes**. Freo Mind is not supported. Use **Clean area** for selected rooms. **Start requests all rooms** on the saved map. See the [Z Ultra limitations](https://github.com/madsah211/ha-narwal-cloud-eu/blob/v0.11.0-beta.5/docs/protocol_freo_z_ultra.md).
 
 ## Features on the verified model
 
@@ -91,9 +94,7 @@ than risking a whole-home cleaning task.
   task**. It does not currently change suction during an active task.
 - Freo Mind uses Narwal's official automatic room plan; manual suction, humidity,
   and cycle choices are not applied to that mode.
-- On the verified YJCC012 firmware, Narwal can report `in_station: false` while
-  the robot is physically at the dock. Home Assistant may therefore show
-  `idle` instead of `docked`; return-to-dock itself still works.
+- On the verified Freo, the stable version may show `idle` while the robot is docked. Beta.5 can use station contact to show `docked` when the robot is idle. This does not confirm charging or change the return-to-dock command.
 - A fresh cloud map request can time out while the app is closed. The last valid
   saved map remains available from the local cache.
 - The detailed map-data camera exposes more raw map information than the normal
