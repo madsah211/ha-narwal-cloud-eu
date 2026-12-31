@@ -7,7 +7,7 @@ Home Assistant credentials are needed in GitHub Actions.
 | Channel | Example tag | GitHub settings | Audience |
 | --- | --- | --- | --- |
 | Stable | `v0.10.1` | Latest, not Pre-release | Everyday use |
-| Beta | `v0.11.0-beta.4` | Pre-release, never Latest | Volunteers with the specified model |
+| Beta | `v0.11.0-beta.5` | Pre-release, never Latest | Volunteers with the specified model |
 
 Use a patch increment for fixes and a minor increment for new features. Number
 betas from `.1` for the targeted version. Never replace a published tag or ZIP.
@@ -21,6 +21,7 @@ Keep previous versions available for rollback.
 - Record what was actually tested on hardware. Check the verified robot separately before promoting model-specific changes. Do not equate an MQTT publish with physical success.
 - Push the exact reviewed commit and its `v<version>` tag. Wait for successful checks on that tag before publishing. Use the channel settings above and attach the tested ZIP, not the GitHub source archive.
 - Confirm the published tag, commit, channel and asset. Compare the downloaded ZIP's SHA-256 with the reviewed artifact. Confirm that **Latest** still points to stable after a beta.
+- Check the [public README](../README.md) separately from the tagged README. Keep installation steps, [map setup](../README.md#first-time-map-setup), model limitations and beta links current on the default branch without merging experimental code. Link to the published tag for beta-only files.
 
 ## Release notes template
 

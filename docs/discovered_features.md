@@ -17,7 +17,7 @@ using the European cloud and a Danish account.
 - Mop washing/drying start and finish controls
 - Consumable remaining-time sensors
 
-## Known gaps in implemented controls
+## Known gaps in the stable release
 
 - Changing fan speed during an active task does not currently change live
   suction; the value is used for the next task.
@@ -25,6 +25,7 @@ using the European cloud and a Danish account.
   physically at the dock can appear as `idle` instead of `docked`.
 - Fresh app-free saved-map retrieval is not reliable on every YJCC012 session;
   the integration preserves the last valid map and matching room plans locally.
+  For missing maps or rooms, follow [First-time map setup](../README.md#first-time-map-setup).
 
 ## Seen in the app but not implemented
 

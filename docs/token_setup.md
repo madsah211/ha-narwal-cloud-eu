@@ -30,10 +30,14 @@ your own account and device.
 6. In the JSON response's `result` object, copy:
    - `token` as the **Narwal access token**;
    - `refreshToken` as the **Narwal refresh token**.
-7. In Home Assistant, add Narwal Cloud EU and choose
+7. Close the Narwal app completely. In Home Assistant, add Narwal Cloud EU and choose
    **Enter app tokens manually**.
 8. Stop the proxy and securely delete captured responses, exported files,
    certificates, and clipboard history.
 
 Never post these values in a GitHub issue or chat. The integration setup form is
 the only appropriate place to enter them.
+
+## Load the map after sign-in
+
+Wait until the integration has loaded. Only then reopen the Narwal app and keep the robot's map on screen for **at least two minutes**. Check for both the map and rooms in Home Assistant. If either is missing, follow [First-time map setup](../README.md#first-time-map-setup).
